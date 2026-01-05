@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockVision - Stock Performance & Predictions</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .logo i {
+            font-size: 1.75rem;
+        }
+
+        .search-container {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .search-input {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            width: 300px;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .search-btn {
+            background: var(--primary);
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .search-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Stock Header */
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .stock-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .stock-name {
+            font-size: 2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .stock-symbol {
+            background: var(--primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .stock-price {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .stock-change {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .stock-change.positive {
+            color: var(--success);
+        }
+
+        .stock-change.negative {
+            color: var(--danger);
+        }
+
+        /* Time Range Selector */
+        .time-range {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg-card);
+            padding: 0.5rem;
+            border-radius: 10px;
+        }
+
+        .time-btn {
+            background: transparent;
+            border: none;
+            padding: 0.5rem 1rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .time-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .time-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.1);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-title i {
+            color: var(--primary);
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 400px;
+        }
+
+        /* Prediction Card */
+        .prediction-card {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .prediction-item {
+            background: var(--bg-dark);
+            padding: 1.25rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .prediction-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .prediction-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        .prediction-change {
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Target Prices */
+        .target-prices {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .target-item {
+            text-align: center;
+            padding: 1rem;
+            background: var(--bg-dark);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .target-label {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .target-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .target-item.low .target-value {
+            color: var(--danger);
+        }
+
+        .target-item.median .target-value {
+            color: var(--warning);
+        }
+
+        .target-item.high .target-value {
+            color: var(--success);
+        }
+
+        /* Confidence Meter */
+        .confidence-meter {
+            margin-top: 1.5rem;
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--danger), var(--warning), var(--success));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .stat-item {
+            background: var(--bg-card);
+            padding: 1.25rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        /* Popular Stocks */
+        .popular-stocks {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .stock-chip {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stock-chip:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .stock-chip-symbol {
+            font-weight: 600;
+        }
+
+        .stock-chip-change {
+            font-size: 0.85rem;
+        }
+
+        .stock-chip-change.positive {
+            color: var(--success);
+        }
+
+        .stock-chip-change.negative {
+            color: var(--danger);
+        }
+
+        /* Indicators */
+        .indicators-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .indicator {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .indicator:last-child {
+            border-bottom: none;
+        }
+
+        .indicator-name {
+            color: var(--text-secondary);
+        }
+
+        .indicator-value {
+            font-weight: 600;
+        }
+
+        .indicator-signal {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .indicator-signal.buy {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .indicator-signal.sell {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .indicator-signal.neutral {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        /* Recommendation Badge */
+        .recommendation {
+            text-align: center;
+            padding: 1.5rem;
+            background: var(--bg-dark);
+            border-radius: 12px;
+            margin-top: 1rem;
+        }
+
+        .recommendation-badge {
+            display: inline-block;
+            padding: 0.75rem 2rem;
+            border-radius: 30px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .recommendation-badge.strong-buy {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .recommendation-badge.buy {
+            background: linear-gradient(135deg, #34d399, #10b981);
+            color: white;
+        }
+
+        .recommendation-badge.hold {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #1e293b;
+        }
+
+        .recommendation-badge.sell {
+            background: linear-gradient(135deg, #f87171, #ef4444);
+            color: white;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Pulse Animation */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .search-input {
+                width: 100%;
+            }
+
+            .stock-name {
+                font-size: 1.5rem;
+            }
+
+            .stock-price {
+                font-size: 2rem;
+            }
+
+            .target-prices {
+                grid-template-columns: 1fr;
+            }
+
+            .indicators-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <span>StockVision</span>
+            </div>
+            <div class="search-container">
+                <input type="text" class="search-input" id="stockSearch" placeholder="Enter stock symbol (e.g., AAPL, GOOGL)" value="AAPL">
+                <button class="search-btn" onclick="searchStock()">
+                    <i class="fas fa-search"></i> Analyze
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Popular Stocks -->
+        <div class="popular-stocks" id="popularStocks">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- Stock Header -->
+        <div class="stock-header">
+            <div class="stock-info">
+                <div class="stock-name">
+                    <span id="stockName">Apple Inc.</span>
+                    <span class="stock-symbol" id="stockSymbol">AAPL</span>
+                </div>
+                <div class="stock-price" id="currentPrice">$178.52</div>
+                <div class="stock-change positive" id="priceChange">
+                    <i class="fas fa-caret-up"></i>
+                    <span>+$2.34 (+1.33%)</span>
+                </div>
+            </div>
+            <div class="time-range">
+                <button class="time-btn" data-range="1D">1D</button>
+                <button class="time-btn" data-range="1W">1W</button>
+                <button class="time-btn active" data-range="1M">1M</button>
+                <button class="time-btn" data-range="3M">3M</button>
+                <button class="time-btn" data-range="1Y">1Y</button>
+                <button class="time-btn" data-range="5Y">5Y</button>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="grid">
+            <!-- Chart Card -->
+            <div class="card">
+                <div class="card-title">
+                    <i class="fas fa-chart-area"></i>
+                    Price Chart
+                </div>
+                <div class="chart-container">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Prediction Card -->
+            <div class="card prediction-card">
+                <div class="card-title">
+                    <i class="fas fa-brain"></i>
+                    AI Prediction
+                </div>
+                
+                <div class="prediction-item">
+                    <div class="prediction-label">Predicted Price (30 Days)</div>
+                    <div class="prediction-value positive" id="predictedPrice">$185.40</div>
+                    <div class="prediction-change positive" id="predictedChange">+3.85% potential</div>
+                </div>
+
+                <div>
+                    <div class="prediction-label">Target Prices (12 Month)</div>
+                    <div class="target-prices">
+                        <div class="target-item low">
+                            <div class="target-label">Low</div>
+                            <div class="target-value" id="targetLow">$155.00</div>
+                        </div>
+                        <div class="target-item median">
+                            <div class="target-label">Median</div>
+                            <div class="target-value" id="targetMedian">$195.00</div>
+                        </div>
+                        <div class="target-item high">
+                            <div class="target-label">High</div>
+                            <div class="target-value" id="targetHigh">$220.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="confidence-meter">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span class="prediction-label">Prediction Confidence</span>
+                        <span id="confidenceValue">78%</span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill" style="width: 78%"></div>
+                    </div>
+                </div>
+
+                <div class="recommendation">
+                    <div class="recommendation-badge strong-buy" id="recommendation">STRONG BUY</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technical Indicators -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-title">
+                <i class="fas fa-chart-bar"></i>
+                Technical Indicators
+            </div>
+            <div class="indicators-grid">
+                <div>
+                    <div class="indicator">
+                        <span class="indicator-name">RSI (14)</span>
+                        <span class="indicator-value" id="rsi">58.32</span>
+                        <span class="indicator-signal neutral" id="rsiSignal">Neutral</span>
+                    </div>
+                    <div class="indicator">
+                        <span class="indicator-name">MACD</span>
+                        <span class="indicator-value" id="macd">2.45</span>
+                        <span class="indicator-signal buy" id="macdSignal">Buy</span>
+                    </div>
+                    <div class="indicator">
+                        <span class="indicator-name">SMA (20)</span>
+                        <span class="indicator-value" id="sma20">$175.80</span>
+                        <span class="indicator-signal buy" id="sma20Signal">Buy</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="indicator">
+                        <span class="indicator-name">SMA (50)</span>
+                        <span class="indicator-value" id="sma50">$172.40</span>
+                        <span class="indicator-signal buy" id="sma50Signal">Buy</span>
+                    </div>
+                    <div class="indicator">
+                        <span class="indicator-name">EMA (20)</span>
+                        <span class="indicator-value" id="ema20">$176.20</span>
+                        <span class="indicator-signal buy" id="ema20Signal">Buy</span>
+                    </div>
+                    <div class="indicator">
+                        <span class="indicator-name">Bollinger Bands</span>
+                        <span class="indicator-value" id="bollinger">Middle</span>
+                        <span class="indicator-signal neutral" id="bollingerSignal">Neutral</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-label">Market Cap</div>
+                <div class="stat-value" id="marketCap">$2.78T</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">P/E Ratio</div>
+                <div class="stat-value" id="peRatio">28.45</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">52W High</div>
+                <div class="stat-value" id="high52">$198.23</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">52W Low</div>
+                <div class="stat-value" id="low52">$124.17</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Avg Volume</div>
+                <div class="stat-value" id="avgVolume">58.2M</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Dividend Yield</div>
+                <div class="stat-value" id="dividend">0.51%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>⚠️ Disclaimer: This is for educational purposes only. Stock predictions are simulated and should not be used for actual trading decisions.</p>
+        <p style="margin-top: 0.5rem;">© 2026 StockVision - AI-Powered Stock Analysis</p>
+    </footer>
+
+    <script>
+        // Stock data for popular stocks
+        const stocksData = {
+            AAPL: { name: 'Apple Inc.', basePrice: 178.52, change: 1.33, sector: 'Technology' },
+            GOOGL: { name: 'Alphabet Inc.', basePrice: 141.80, change: 0.85, sector: 'Technology' },
+            MSFT: { name: 'Microsoft Corp.', basePrice: 378.91, change: 1.12, sector: 'Technology' },
+            AMZN: { name: 'Amazon.com Inc.', basePrice: 178.25, change: -0.45, sector: 'Consumer' },
+            TSLA: { name: 'Tesla Inc.', basePrice: 248.50, change: 2.34, sector: 'Automotive' },
+            META: { name: 'Meta Platforms', basePrice: 505.75, change: 1.89, sector: 'Technology' },
+            NVDA: { name: 'NVIDIA Corp.', basePrice: 495.22, change: 3.45, sector: 'Technology' },
+            JPM: { name: 'JPMorgan Chase', basePrice: 195.40, change: 0.67, sector: 'Financial' },
+            V: { name: 'Visa Inc.', basePrice: 275.30, change: 0.42, sector: 'Financial' },
+            JNJ: { name: 'Johnson & Johnson', basePrice: 156.80, change: -0.23, sector: 'Healthcare' }
+        };
+
+        let priceChart = null;
+        let currentStock = 'AAPL';
+        let currentRange = '1M';
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initPopularStocks();
+            initTimeButtons();
+            loadStockData('AAPL');
+        });
+
+        // Initialize popular stocks chips
+        function initPopularStocks() {
+            const container = document.getElementById('popularStocks');
+            container.innerHTML = Object.keys(stocksData).map(symbol => {
+                const stock = stocksData[symbol];
+                const changeClass = stock.change >= 0 ? 'positive' : 'negative';
+                const changeIcon = stock.change >= 0 ? '+' : '';
+                return `
+                    <div class="stock-chip" onclick="loadStockData('${symbol}')">
+                        <span class="stock-chip-symbol">${symbol}</span>
+                        <span class="stock-chip-change ${changeClass}">${changeIcon}${stock.change}%</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Initialize time range buttons
+        function initTimeButtons() {
+            document.querySelectorAll('.time-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentRange = btn.dataset.range;
+                    updateChart();
+                });
+            });
+        }
+
+        // Search stock
+        function searchStock() {
+            const symbol = document.getElementById('stockSearch').value.toUpperCase().trim();
+            if (symbol) {
+                loadStockData(symbol);
+            }
+        }
+
+        // Enter key handler
+        document.getElementById('stockSearch').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchStock();
+        });
+
+        // Load stock data
+        function loadStockData(symbol) {
+            currentStock = symbol;
+            const stock = stocksData[symbol] || generateRandomStock(symbol);
+            
+            // Update header info
+            document.getElementById('stockName').textContent = stock.name;
+            document.getElementById('stockSymbol').textContent = symbol;
+            document.getElementById('currentPrice').textContent = `$${stock.basePrice.toFixed(2)}`;
+            
+            const changeElement = document.getElementById('priceChange');
+            const changeValue = (stock.basePrice * stock.change / 100).toFixed(2);
+            const changeClass = stock.change >= 0 ? 'positive' : 'negative';
+            const changeIcon = stock.change >= 0 ? 'fa-caret-up' : 'fa-caret-down';
+            const changeSign = stock.change >= 0 ? '+' : '';
+            
+            changeElement.className = `stock-change ${changeClass}`;
+            changeElement.innerHTML = `
+                <i class="fas ${changeIcon}"></i>
+                <span>${changeSign}$${Math.abs(changeValue)} (${changeSign}${stock.change}%)</span>
+            `;
+
+            // Update predictions
+            updatePredictions(stock);
+            
+            // Update technical indicators
+            updateIndicators(stock);
+            
+            // Update stats
+            updateStats(stock);
+            
+            // Update chart
+            updateChart();
+        }
+
+        // Generate random stock data for unknown symbols
+        function generateRandomStock(symbol) {
+            const basePrice = Math.random() * 300 + 50;
+            return {
+                name: `${symbol} Corporation`,
+                basePrice: basePrice,
+                change: (Math.random() * 6 - 3).toFixed(2),
+                sector: 'Unknown'
+            };
+        }
+
+        // Update predictions
+        function updatePredictions(stock) {
+            const currentPrice = stock.basePrice;
+            
+            // Generate prediction based on technical factors (simulated)
+            const momentum = stock.change > 0 ? 1 : -1;
+            const volatility = Math.random() * 0.1 + 0.05;
+            const predictedChange = (momentum * (Math.random() * 8 + 2) + (Math.random() * 4 - 2));
+            const predictedPrice = currentPrice * (1 + predictedChange / 100);
+            
+            // Target prices
+            const targetLow = currentPrice * (1 - volatility - Math.random() * 0.1);
+            const targetMedian = currentPrice * (1 + predictedChange / 100 * 2);
+            const targetHigh = currentPrice * (1 + volatility + Math.random() * 0.2 + 0.1);
+            
+            // Confidence score
+            const confidence = Math.floor(Math.random() * 25 + 60);
+            
+            // Update DOM
+            const predictedPriceEl = document.getElementById('predictedPrice');
+            const predictedChangeEl = document.getElementById('predictedChange');
+            const priceChangeClass = predictedChange >= 0 ? 'positive' : 'negative';
+            const sign = predictedChange >= 0 ? '+' : '';
+            
+            predictedPriceEl.textContent = `$${predictedPrice.toFixed(2)}`;
+            predictedPriceEl.className = `prediction-value ${priceChangeClass}`;
+            predictedChangeEl.textContent = `${sign}${predictedChange.toFixed(2)}% potential`;
+            predictedChangeEl.className = `prediction-change ${priceChangeClass}`;
+            
+            document.getElementById('targetLow').textContent = `$${targetLow.toFixed(2)}`;
+            document.getElementById('targetMedian').textContent = `$${targetMedian.toFixed(2)}`;
+            document.getElementById('targetHigh').textContent = `$${targetHigh.toFixed(2)}`;
+            
+            document.getElementById('confidenceValue').textContent = `${confidence}%`;
+            document.getElementById('confidenceFill').style.width = `${confidence}%`;
+            
+            // Update recommendation
+            updateRecommendation(predictedChange, confidence);
+        }
+
+        // Update recommendation badge
+        function updateRecommendation(predictedChange, confidence) {
+            const badge = document.getElementById('recommendation');
+            let recommendation, className;
+            
+            if (predictedChange > 5 && confidence > 70) {
+                recommendation = 'STRONG BUY';
+                className = 'strong-buy';
+            } else if (predictedChange > 2) {
+                recommendation = 'BUY';
+                className = 'buy';
+            } else if (predictedChange > -2) {
+                recommendation = 'HOLD';
+                className = 'hold';
+            } else {
+                recommendation = 'SELL';
+                className = 'sell';
+            }
+            
+            badge.textContent = recommendation;
+            badge.className = `recommendation-badge ${className}`;
+        }
+
+        // Update technical indicators
+        function updateIndicators(stock) {
+            const price = stock.basePrice;
+            const momentum = stock.change;
+            
+            // RSI
+            const rsi = 50 + momentum * 3 + (Math.random() * 20 - 10);
+            document.getElementById('rsi').textContent = rsi.toFixed(2);
+            const rsiSignal = document.getElementById('rsiSignal');
+            if (rsi > 70) {
+                rsiSignal.textContent = 'Overbought';
+                rsiSignal.className = 'indicator-signal sell';
+            } else if (rsi < 30) {
+                rsiSignal.textContent = 'Oversold';
+                rsiSignal.className = 'indicator-signal buy';
+            } else {
+                rsiSignal.textContent = 'Neutral';
+                rsiSignal.className = 'indicator-signal neutral';
+            }
+            
+            // MACD
+            const macd = momentum * 0.5 + (Math.random() * 2 - 1);
+            document.getElementById('macd').textContent = macd.toFixed(2);
+            const macdSignal = document.getElementById('macdSignal');
+            macdSignal.textContent = macd > 0 ? 'Buy' : 'Sell';
+            macdSignal.className = `indicator-signal ${macd > 0 ? 'buy' : 'sell'}`;
+            
+            // SMAs
+            const sma20 = price * (1 - 0.02 + Math.random() * 0.04);
+            const sma50 = price * (1 - 0.04 + Math.random() * 0.06);
+            const ema20 = price * (1 - 0.015 + Math.random() * 0.03);
+            
+            document.getElementById('sma20').textContent = `$${sma20.toFixed(2)}`;
+            document.getElementById('sma50').textContent = `$${sma50.toFixed(2)}`;
+            document.getElementById('ema20').textContent = `$${ema20.toFixed(2)}`;
+            
+            const sma20Signal = document.getElementById('sma20Signal');
+            sma20Signal.textContent = price > sma20 ? 'Buy' : 'Sell';
+            sma20Signal.className = `indicator-signal ${price > sma20 ? 'buy' : 'sell'}`;
+            
+            const sma50Signal = document.getElementById('sma50Signal');
+            sma50Signal.textContent = price > sma50 ? 'Buy' : 'Sell';
+            sma50Signal.className = `indicator-signal ${price > sma50 ? 'buy' : 'sell'}`;
+            
+            const ema20Signal = document.getElementById('ema20Signal');
+            ema20Signal.textContent = price > ema20 ? 'Buy' : 'Sell';
+            ema20Signal.className = `indicator-signal ${price > ema20 ? 'buy' : 'sell'}`;
+            
+            // Bollinger Bands
+            const bbPosition = Math.random();
+            let bbText, bbSignalClass;
+            if (bbPosition < 0.3) {
+                bbText = 'Lower Band';
+                bbSignalClass = 'buy';
+            } else if (bbPosition > 0.7) {
+                bbText = 'Upper Band';
+                bbSignalClass = 'sell';
+            } else {
+                bbText = 'Middle';
+                bbSignalClass = 'neutral';
+            }
+            document.getElementById('bollinger').textContent = bbText;
+            const bollingerSignal = document.getElementById('bollingerSignal');
+            bollingerSignal.textContent = bbSignalClass === 'buy' ? 'Buy' : bbSignalClass === 'sell' ? 'Sell' : 'Neutral';
+            bollingerSignal.className = `indicator-signal ${bbSignalClass}`;
+        }
+
+        // Update stats
+        function updateStats(stock) {
+            const price = stock.basePrice;
+            
+            // Market cap (simplified calculation)
+            const marketCapValue = price * (Math.random() * 5 + 1) * 1e9;
+            let marketCap;
+            if (marketCapValue >= 1e12) {
+                marketCap = `$${(marketCapValue / 1e12).toFixed(2)}T`;
+            } else {
+                marketCap = `$${(marketCapValue / 1e9).toFixed(2)}B`;
+            }
+            
+            document.getElementById('marketCap').textContent = marketCap;
+            document.getElementById('peRatio').textContent = (Math.random() * 30 + 10).toFixed(2);
+            document.getElementById('high52').textContent = `$${(price * (1 + Math.random() * 0.3)).toFixed(2)}`;
+            document.getElementById('low52').textContent = `$${(price * (1 - Math.random() * 0.3)).toFixed(2)}`;
+            document.getElementById('avgVolume').textContent = `${(Math.random() * 100 + 10).toFixed(1)}M`;
+            document.getElementById('dividend').textContent = `${(Math.random() * 3).toFixed(2)}%`;
+        }
+
+        // Generate price data for chart
+        function generatePriceData(basePrice, range) {
+            const data = [];
+            const now = new Date();
+            let points, interval;
+            
+            switch (range) {
+                case '1D':
+                    points = 78; // 6.5 hours * 12 (5-min intervals)
+                    interval = 5 * 60 * 1000;
+                    break;
+                case '1W':
+                    points = 35; // 5 days * 7 points
+                    interval = 24 * 60 * 60 * 1000 / 7;
+                    break;
+                case '1M':
+                    points = 30;
+                    interval = 24 * 60 * 60 * 1000;
+                    break;
+                case '3M':
+                    points = 90;
+                    interval = 24 * 60 * 60 * 1000;
+                    break;
+                case '1Y':
+                    points = 252;
+                    interval = 24 * 60 * 60 * 1000;
+                    break;
+                case '5Y':
+                    points = 260;
+                    interval = 7 * 24 * 60 * 60 * 1000;
+                    break;
+                default:
+                    points = 30;
+                    interval = 24 * 60 * 60 * 1000;
+            }
+            
+            let price = basePrice * (1 - Math.random() * 0.15);
+            const targetPrice = basePrice;
+            const trend = (targetPrice - price) / points;
+            
+            for (let i = points; i >= 0; i--) {
+                const date = new Date(now.getTime() - i * interval);
+                const randomWalk = (Math.random() - 0.5) * basePrice * 0.02;
+                price = price + trend + randomWalk;
+                price = Math.max(price, basePrice * 0.7);
+                
+                data.push({
+                    x: date,
+                    y: price
+                });
+            }
+            
+            return data;
+        }
+
+        // Generate prediction data
+        function generatePredictionData(lastPrice, lastDate) {
+            const data = [];
+            let price = lastPrice;
+            const trend = (Math.random() * 0.003 + 0.001) * (Math.random() > 0.3 ? 1 : -1);
+            
+            for (let i = 1; i <= 30; i++) {
+                const date = new Date(lastDate.getTime() + i * 24 * 60 * 60 * 1000);
+                price = price * (1 + trend + (Math.random() - 0.5) * 0.01);
+                data.push({
+                    x: date,
+                    y: price
+                });
+            }
+            
+            return data;
+        }
+
+        // Update chart
+        function updateChart() {
+            const stock = stocksData[currentStock] || generateRandomStock(currentStock);
+            const priceData = generatePriceData(stock.basePrice, currentRange);
+            const predictionData = generatePredictionData(
+                priceData[priceData.length - 1].y,
+                priceData[priceData.length - 1].x
+            );
+            
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            
+            if (priceChart) {
+                priceChart.destroy();
+            }
+            
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.3)');
+            gradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
+            
+            const predictionGradient = ctx.createLinearGradient(0, 0, 0, 400);
+            predictionGradient.addColorStop(0, 'rgba(16, 185, 129, 0.2)');
+            predictionGradient.addColorStop(1, 'rgba(16, 185, 129, 0)');
+            
+            priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Historical Price',
+                            data: priceData,
+                            borderColor: '#6366f1',
+                            backgroundColor: gradient,
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 6,
+                            pointHoverBackgroundColor: '#6366f1'
+                        },
+                        {
+                            label: 'Predicted Price',
+                            data: predictionData,
+                            borderColor: '#10b981',
+                            backgroundColor: predictionGradient,
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 6,
+                            pointHoverBackgroundColor: '#10b981'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                color: '#94a3b8',
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            titleColor: '#f1f5f9',
+                            bodyColor: '#f1f5f9',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: true,
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: $${context.parsed.y.toFixed(2)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                unit: currentRange === '1D' ? 'hour' : 
+                                      currentRange === '1W' ? 'day' :
+                                      currentRange === '1M' ? 'day' :
+                                      currentRange === '3M' ? 'week' :
+                                      currentRange === '1Y' ? 'month' : 'month'
+                            },
+                            grid: {
+                                color: 'rgba(51, 65, 85, 0.5)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#94a3b8'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(51, 65, 85, 0.5)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                callback: function(value) {
+                                    return '$' + value.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
